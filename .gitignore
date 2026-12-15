@@ -1,0 +1,11 @@
+
+# Generated data files
+master.dat
+vault.dat
+
+# Executable files
+*.exe
+output/
+
+# Temporary files
+*.tmp

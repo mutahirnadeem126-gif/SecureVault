@@ -1,0 +1,149 @@
+# 1. Project Introduction
+
+SecureVault is a C++-based Smart Password Manager developed as a Programming Fundamentals
+project.
+It is designed to help users store and manage their account credentials in one place
+ through a simple menu-driven interface.
+
+The system provides features such as Master Password Authentication, Add Account,
+View Accounts, Search Account, Update Account, Delete Account, and Show Password. 
+It also includes a Password Generator, Password Strength Checker, Common Password Detection, 
+Duplicate Password Detection, and Security Report.
+
+SecureVault uses various C++ programming concepts, including Variables, Structures, Arrays, 
+Functions, Loops, Conditional Statements, Switch Statements, and File Handling.
+It also demonstrates basic hashing and XOR encryption techniques for educational purposes.
+
+The main objective of this project is to apply Programming Fundamentals concepts in a practical 
+application and understand basic password management and security techniques.
+
+
+# 2. Project Objectives
+
+The main objectives of SecureVault are:
+
+1. To develop a simple and user-friendly password management system using C++.
+2. To allow users to store and manage account credentials in one place.
+3. To provide Master Password Authentication for controlling access to the application.
+4. To allow users to add, view, search, update, and delete account details.
+5. To generate passwords using the Password Generator feature.
+6. To check password strength and identify common or duplicate passwords.
+7. To generate a Security Report for reviewing stored passwords.
+8. To apply Programming Fundamentals concepts in a practical C++ project.
+
+# 3. Project Features
+
+SecureVault provides the following features:
+
+1. **Master Password Authentication:** Allows users to access the application using a master password.
+
+2. **Add Account:** Allows users to save a website or application name, username, and password.
+
+3. **View Accounts:** Displays the saved account details.
+
+4. **Search Account:** Helps users find a specific account.
+
+5. **Update Account:** Allows users to modify existing account information.
+
+6. **Delete Account:** Allows users to remove an account from the vault.
+
+7. **Show Password:** Displays the actual password of a selected account.
+
+8. **Password Generator:** Generates random passwords for users.
+
+9. **Password Strength Checker:** Checks whether a password is weak, medium, or strong.
+
+10. **Common Password Detection:** Identifies passwords that are included in the common password list.
+
+11. **Duplicate Password Detection:** Finds passwords that are reused across multiple accounts.
+
+12. **Security Report:** Provides a summary of password security issues found in the vault.
+
+13. **Auto-Lock:** Automatically locks the application after a period of inactivity at the main menu.
+
+
+# 4. C++ Concepts Used
+
+The following C++ programming concepts are used in the SecureVault project:
+
+1. **Variables:** Used to store account names, usernames, passwords, and other data.
+
+2. **Data Types:** Used to define different types of information, such as integers, characters, and strings.
+
+3. **Structures (struct):** Used to group related account information, such as website name, username, and password.
+
+4. **Arrays:** Used to store multiple account records.
+
+5. **Functions:** Used to divide the program into smaller and reusable parts.
+
+6. **Loops:** Used to repeat menu operations and process account records.
+
+7. **Conditional Statements:** Used to make decisions based on user input.
+
+8. **Switch Statement:** Used to handle different menu options.
+
+9. **File Handling:** Used to save and retrieve account data from files.
+
+10. **String Handling:** Used to process account names, usernames, and passwords.
+
+11. **Random Number Generation:** Used in the Password Generator feature.
+
+12. **Basic Hashing:** Used as an educational technique for master password verification.
+
+13. **XOR Encryption:** Used as a basic educational demonstration of data encryption and decryption.
+
+14. **Header Files:** Used to access C++ libraries and Windows-specific functions.
+
+
+# 5. Working of the Project
+
+SecureVault works through a simple menu-driven interface. The working process is explained below:
+
+1. **Program Start:** The program starts and checks whether a Master Password has already been created.
+
+2. **Master Password Setup:** If no master password exists, the user is asked to create one.
+
+3. **Login:** The user enters the Master Password to access the vault. The system allows a limited number of login attempts.
+
+4. **Main Menu:** After successful login, the main menu is displayed with different options.
+
+5. **Account Management:** The user can add, view, search, update, delete, and show saved account details.
+
+6. **Password Tools:** The user can generate new passwords and check password strength.
+
+7. **Security Report:** The system checks for common and duplicate passwords and displays a security summary.
+
+8. **File Storage:** Account information is saved in files so that it can be accessed when the program runs again.
+
+9. **Auto-Lock:** The application automatically locks after a period of inactivity at the main menu.
+
+10. **Exit:** The user can select the exit option to close the application.
+
+
+# 6. Conclusion
+
+SecureVault is a C++-based Smart Password Manager developed to demonstrate the practical use of 
+Programming Fundamentals concepts. It provides useful features for managing account credentials,
+including adding, viewing, searching, updating, and deleting accounts.
+
+The project also includes password generation, password strength checking, common password
+detection, duplicate password detection, and a security report.
+Through this project, we gained practical experience with structures, arrays, functions,
+loops, conditional statements, and file handling.
+
+Overall, SecureVault helped us understand how programming concepts can be combined to develop
+a practical application. It also provided an introduction to basic password management and 
+security techniques.
+
+# 7. Future Enhancements
+
+In the future, SecureVault can be improved by adding the following features:
+
+1. A graphical user interface (GUI) for a better user experience.
+2. Stronger and more reliable encryption techniques.
+3. Secure password recovery options.
+4. Cloud backup to access data across multiple devices.
+5. Improved password generation with more customization options.
+6. Additional security features to improve data protection.
+
+These improvements can make SecureVault more user-friendly, reliable, and secure.
