@@ -14,7 +14,6 @@ struct Account {
     string password;
 };
 
-// Create a master password for the first use.
 bool createMasterPassword() {
     string password, confirm;
 
@@ -34,7 +33,6 @@ bool createMasterPassword() {
         return false;
     }
 
-    // This is plain-text storage for a classroom demonstration only.
     ofstream file("master.txt");
     if (!file) {
         cout << "Could not create master.txt\n";
@@ -48,7 +46,6 @@ bool createMasterPassword() {
     return true;
 }
 
-// Check the master password.
 bool login() {
     ifstream file("master.txt");
     string savedPassword, enteredPassword;
@@ -77,7 +74,6 @@ bool login() {
     return false;
 }
 
-// Load saved accounts from the file.
 void loadAccounts(Account accounts[], int &total) {
     ifstream file("accounts.txt");
     total = 0;
@@ -92,7 +88,6 @@ void loadAccounts(Account accounts[], int &total) {
     file.close();
 }
 
-// Save all accounts in the file.
 void saveAccounts(Account accounts[], int total) {
     ofstream file("accounts.txt");
 
@@ -105,7 +100,6 @@ void saveAccounts(Account accounts[], int total) {
     file.close();
 }
 
-// Find an account by website name.
 int searchIndex(Account accounts[], int total, string website) {
     for (int i = 0; i < total; i++) {
         if (accounts[i].website == website) {
@@ -116,7 +110,6 @@ int searchIndex(Account accounts[], int total, string website) {
     return -1;
 }
 
-// Add a new account.
 void addAccount(Account accounts[], int &total) {
     if (total == MAX) {
         cout << "Vault is full.\n";
@@ -138,7 +131,6 @@ void addAccount(Account accounts[], int &total) {
     cout << "Account added successfully.\n";
 }
 
-// Display all saved accounts. Passwords stay hidden.
 void viewAccounts(Account accounts[], int total) {
     if (total == 0) {
         cout << "No accounts saved.\n";
@@ -153,7 +145,6 @@ void viewAccounts(Account accounts[], int total) {
     }
 }
 
-// Search for an account.
 void searchAccount(Account accounts[], int total) {
     string website;
 
@@ -172,7 +163,6 @@ void searchAccount(Account accounts[], int total) {
     cout << "Password: ********\n";
 }
 
-// Show the password of a selected account.
 void showPassword(Account accounts[], int total) {
     if (total == 0) {
         cout << "Vault is empty.\n";
@@ -204,7 +194,6 @@ void showPassword(Account accounts[], int total) {
     cout << "Password: " << accounts[index].password << "\n";
 }
 
-// Update an account.
 void updateAccount(Account accounts[], int total) {
     string website;
 
@@ -228,7 +217,6 @@ void updateAccount(Account accounts[], int total) {
     cout << "Account updated.\n";
 }
 
-// Delete an account.
 void deleteAccount(Account accounts[], int &total) {
     string website;
 
@@ -252,7 +240,6 @@ void deleteAccount(Account accounts[], int &total) {
     cout << "Account deleted.\n";
 }
 
-// Give a simple password strength score.
 int passwordStrength(string password) {
     int score = 0;
     bool hasUpper = false;
@@ -263,7 +250,9 @@ int passwordStrength(string password) {
     if (password.length() >= 8) score += 25;
     if (password.length() >= 12) score += 15;
 
-    for (int i = 0; i < password.length(); i++) {
+    int length = password.length();
+
+    for (int i = 0; i < length; i++) {
         if (isupper((unsigned char)password[i]))
             hasUpper = true;
         else if (islower((unsigned char)password[i]))
@@ -282,7 +271,6 @@ int passwordStrength(string password) {
     return score;
 }
 
-// Check if a password is in common.txt.
 bool isCommonPassword(string password) {
     ifstream file("common.txt");
     string commonPassword;
@@ -298,7 +286,6 @@ bool isCommonPassword(string password) {
     return false;
 }
 
-// Create a random password.
 void passwordGenerator() {
     int length;
     char addNumbers, addSymbols;
@@ -349,7 +336,6 @@ void passwordGenerator() {
     }
 }
 
-// Show a basic security report.
 void securityReport(Account accounts[], int total) {
     if (total == 0) {
         cout << "Vault is empty.\n";
@@ -380,7 +366,7 @@ void securityReport(Account accounts[], int total) {
         }
     }
 
-    cout << "\n--- SECURITY REPORT ---\n";
+    cout << "\n   SECURITY REPORT   \n";
     cout << "Total accounts: " << total << "\n";
     cout << "Weak passwords: " << weak << "\n";
     cout << "Medium passwords: " << medium << "\n";
@@ -396,7 +382,7 @@ int main() {
 
     srand((unsigned int)time(0));
 
-    cout << "===== SECUREVAULT =====\n";
+    cout << "    SECUREVAULT    \n";
 
     if (!login()) {
         return 0;
@@ -405,7 +391,7 @@ int main() {
     loadAccounts(accounts, total);
 
     do {
-        cout << "\n===== MAIN MENU =====\n";
+        cout << "\n     MAIN MENU     \n";
         cout << "1. Add Account\n";
         cout << "2. View All Accounts\n";
         cout << "3. Search Account\n";
