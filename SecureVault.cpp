@@ -3,521 +3,409 @@
 #include <string>
 #include <cstdlib>
 #include <ctime>
-#include <cstdint>
 #include <cctype>
-#include <conio.h>
-#include <windows.h>
 using namespace std;
 
 const int MAX = 100;
-const int LOCK_SECONDS = 60;
 
-struct Entry {
-    string site, username, password;
+struct Account {
+    string website;
+    string username;
+    string password;
 };
 
-string encryptionKey;
-
-// --- MASTER PASSWORD ---
-
-uint64_t hashPassword(const string& password) {
-    uint64_t hash = 5381;
-    for (unsigned char ch : password)
-        hash = hash * 33 + ch;
-    return hash;
-}
-
-bool setupMasterPassword() {
+// Create a master password for the first use.
+bool createMasterPassword() {
     string password, confirm;
 
-    cout << "\n--- CREATE MASTER PASSWORD ---\n";
-    do {
-        cout << "Create password (minimum 6 characters): ";
-        cin >> password;
-    } while (password.length() < 6);
+    cout << "\nCreate a master password: ";
+    cin >> password;
 
-    do {
-        cout << "Confirm password: ";
-        cin >> confirm;
-        if (password != confirm)
-            cout << "Passwords do not match. Try again.\n";
-    } while (password != confirm);
-
-    uint64_t savedHash = hashPassword(password);
-    ofstream file("master.dat", ios::binary);
-    if (!file) {
-        cout << "Could not create master.dat\n";
+    if (password.length() < 6) {
+        cout << "Password must have at least 6 characters.\n";
         return false;
     }
 
-    file.write(reinterpret_cast<const char*>(&savedHash), sizeof(savedHash));
-    if (!file) {
-        cout << "Could not save master password.\n";
+    cout << "Confirm master password: ";
+    cin >> confirm;
+
+    if (password != confirm) {
+        cout << "Passwords do not match.\n";
         return false;
     }
 
-    encryptionKey = password;
-    cout << "Master password created!\n";
+    // This is plain-text storage for a classroom demonstration only.
+    ofstream file("master.txt");
+    if (!file) {
+        cout << "Could not create master.txt\n";
+        return false;
+    }
+
+    file << password;
+    file.close();
+
+    cout << "Master password created.\n";
     return true;
 }
 
+// Check the master password.
 bool login() {
-    uint64_t savedHash;
-    ifstream file("master.dat", ios::binary);
+    ifstream file("master.txt");
+    string savedPassword, enteredPassword;
 
-    if (!file.read(reinterpret_cast<char*>(&savedHash), sizeof(savedHash))) {
-        cout << "Master file is missing or damaged.\n";
-        return false;
+    if (!file) {
+        return createMasterPassword();
     }
-    file.close();
 
-    string password;
-    cout << "\n--- SECUREVAULT LOGIN ---\n";
+    getline(file, savedPassword);
+    file.close();
 
     for (int attempt = 1; attempt <= 3; attempt++) {
         cout << "Enter master password: ";
-        cin >> password;
+        cin >> enteredPassword;
 
-        if (hashPassword(password) == savedHash) {
-            encryptionKey = password;
-            cout << "Login successful!\n";
+        if (enteredPassword == savedPassword) {
+            cout << "Login successful.\n";
             return true;
         }
 
-        cout << "Wrong password. Attempts left: " << 3 - attempt << "\n";
+        cout << "Wrong password. Attempts left: "
+             << 3 - attempt << "\n";
     }
 
     cout << "Access denied.\n";
     return false;
 }
 
-// --- SIMPLE FILE ENCRYPTION ---
-// XOR is only an educational demonstration, not strong encryption.
+// Load saved accounts from the file.
+void loadAccounts(Account accounts[], int &total) {
+    ifstream file("accounts.txt");
+    total = 0;
 
-string encryptDecrypt(string text) {
-    if (encryptionKey.empty())
-        return text;
-
-    for (size_t i = 0; i < text.length(); i++)
-        text[i] ^= encryptionKey[i % encryptionKey.length()];
-
-    return text;
-}
-
-bool writeString(ofstream& file, string text) {
-    text = encryptDecrypt(text);
-    uint32_t length = static_cast<uint32_t>(text.length());
-
-    file.write(reinterpret_cast<const char*>(&length), sizeof(length));
-    if (length > 0)
-        file.write(text.data(), length);
-
-    return file.good();
-}
-
-bool readString(ifstream& file, string& text) {
-    uint32_t length = 0;
-    file.read(reinterpret_cast<char*>(&length), sizeof(length));
-
-    if (!file || length > 4096)
-        return false;
-
-    text.resize(length);
-    if (length > 0)
-        file.read(&text[0], length);
-
-    if (!file)
-        return false;
-
-    text = encryptDecrypt(text);
-    return true;
-}
-
-bool saveVault(Entry vault[], int count) {
-    ofstream file("vault.dat", ios::binary | ios::trunc);
-    if (!file) {
-        cout << "Error: Could not save vault.\n";
-        return false;
+    while (total < MAX &&
+           getline(file, accounts[total].website, '|') &&
+           getline(file, accounts[total].username, '|') &&
+           getline(file, accounts[total].password)) {
+        total++;
     }
 
-    int32_t total = count;
-    file.write(reinterpret_cast<const char*>(&total), sizeof(total));
-
-    for (int i = 0; i < count; i++) {
-        if (!writeString(file, vault[i].site) ||
-            !writeString(file, vault[i].username) ||
-            !writeString(file, vault[i].password)) {
-            cout << "Error writing vault data.\n";
-            return false;
-        }
-    }
-
-    cout << "Vault saved.\n";
-    return true;
+    file.close();
 }
 
-bool loadVault(Entry vault[], int& count) {
-    ifstream file("vault.dat", ios::binary);
-
-    if (!file) {
-        count = 0;
-        cout << "No saved vault found. Starting with an empty vault.\n";
-        return true;
-    }
-
-    int32_t total = 0;
-    file.read(reinterpret_cast<char*>(&total), sizeof(total));
-
-    if (!file || total < 0 || total > MAX) {
-        cout << "Vault file is invalid.\n";
-        return false;
-    }
+// Save all accounts in the file.
+void saveAccounts(Account accounts[], int total) {
+    ofstream file("accounts.txt");
 
     for (int i = 0; i < total; i++) {
-        if (!readString(file, vault[i].site) ||
-            !readString(file, vault[i].username) ||
-            !readString(file, vault[i].password)) {
-            cout << "Vault data is damaged or the key may be incorrect.\n";
-            return false;
+        file << accounts[i].website << "|"
+             << accounts[i].username << "|"
+             << accounts[i].password << "\n";
+    }
+
+    file.close();
+}
+
+// Find an account by website name.
+int searchIndex(Account accounts[], int total, string website) {
+    for (int i = 0; i < total; i++) {
+        if (accounts[i].website == website) {
+            return i;
         }
     }
 
-    if (file.peek() != EOF) {
-        cout << "Unexpected data found in vault file.\n";
-        return false;
-    }
-
-    count = total;
-    cout << "Vault loaded. Accounts: " << count << "\n";
-    return true;
+    return -1;
 }
 
-// --- ACCOUNT FEATURES ---
-
-void addAccount(Entry vault[], int& count) {
-    if (count == MAX) {
+// Add a new account.
+void addAccount(Account accounts[], int &total) {
+    if (total == MAX) {
         cout << "Vault is full.\n";
         return;
     }
 
-    cout << "Website: ";
-    cin >> vault[count].site;
-    cout << "Username: ";
-    cin >> vault[count].username;
-    cout << "Password: ";
-    cin >> vault[count].password;
+    cout << "Enter website: ";
+    getline(cin >> ws, accounts[total].website);
 
-    count++;
-    saveVault(vault, count);
-    cout << "Account added.\n";
+    cout << "Enter username: ";
+    getline(cin, accounts[total].username);
+
+    cout << "Enter password: ";
+    getline(cin, accounts[total].password);
+
+    total++;
+    saveAccounts(accounts, total);
+
+    cout << "Account added successfully.\n";
 }
 
-void viewAccounts(Entry vault[], int count) {
-    if (count == 0) {
+// Display all saved accounts. Passwords stay hidden.
+void viewAccounts(Account accounts[], int total) {
+    if (total == 0) {
         cout << "No accounts saved.\n";
         return;
     }
 
-    cout << "\n===== SAVED ACCOUNTS =====\n";
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < total; i++) {
         cout << "\nAccount " << i + 1 << "\n";
-        cout << "Website: " << vault[i].site << "\n";
-        cout << "Username: " << vault[i].username << "\n";
+        cout << "Website: " << accounts[i].website << "\n";
+        cout << "Username: " << accounts[i].username << "\n";
         cout << "Password: ********\n";
     }
 }
 
-int findAccount(Entry vault[], int count, const string& site) {
-    for (int i = 0; i < count; i++)
-        if (vault[i].site == site)
-            return i;
-    return -1;
-}
+// Search for an account.
+void searchAccount(Account accounts[], int total) {
+    string website;
 
-void searchAccount(Entry vault[], int count) {
-    string site;
-    cout << "Enter website to search: ";
-    cin >> site;
+    cout << "Enter website name: ";
+    getline(cin >> ws, website);
 
-    int index = findAccount(vault, count, site);
+    int index = searchIndex(accounts, total, website);
+
     if (index == -1) {
         cout << "Account not found.\n";
         return;
     }
 
-    cout << "Website: " << vault[index].site << "\n";
-    cout << "Username: " << vault[index].username << "\n";
+    cout << "Website: " << accounts[index].website << "\n";
+    cout << "Username: " << accounts[index].username << "\n";
     cout << "Password: ********\n";
 }
 
-void showPassword(Entry vault[], int count) {
-    if (count == 0) {
+// Show the password of a selected account.
+void showPassword(Account accounts[], int total) {
+    if (total == 0) {
         cout << "Vault is empty.\n";
         return;
     }
 
-    cout << "\n--- CHOOSE ACCOUNT ---\n";
-    for (int i = 0; i < count; i++)
-        cout << i + 1 << ". " << vault[i].site
-             << " (" << vault[i].username << ")\n";
+    viewAccounts(accounts, total);
 
     int number;
-    cout << "Enter account number: ";
+    cout << "\nEnter account number: ";
     cin >> number;
 
     if (cin.fail()) {
         cin.clear();
         cin.ignore(10000, '\n');
-        cout << "Please enter a valid number.\n";
+        cout << "Enter a valid number.\n";
         return;
     }
 
-    if (number < 1 || number > count) {
+    if (number < 1 || number > total) {
         cout << "Invalid account number.\n";
         return;
     }
 
     int index = number - 1;
-    cout << "\nWebsite: " << vault[index].site << "\n";
-    cout << "Username: " << vault[index].username << "\n";
-    cout << "Password: " << vault[index].password << "\n";
+
+    cout << "Website: " << accounts[index].website << "\n";
+    cout << "Username: " << accounts[index].username << "\n";
+    cout << "Password: " << accounts[index].password << "\n";
 }
 
-void updateAccount(Entry vault[], int count) {
-    string site;
-    cout << "Enter website to update: ";
-    cin >> site;
+// Update an account.
+void updateAccount(Account accounts[], int total) {
+    string website;
 
-    int index = findAccount(vault, count, site);
+    cout << "Enter website to update: ";
+    getline(cin >> ws, website);
+
+    int index = searchIndex(accounts, total, website);
+
     if (index == -1) {
         cout << "Account not found.\n";
         return;
     }
 
-    cout << "New username: ";
-    cin >> vault[index].username;
-    cout << "New password: ";
-    cin >> vault[index].password;
+    cout << "Enter new username: ";
+    getline(cin, accounts[index].username);
 
-    saveVault(vault, count);
+    cout << "Enter new password: ";
+    getline(cin, accounts[index].password);
+
+    saveAccounts(accounts, total);
     cout << "Account updated.\n";
 }
 
-void deleteAccount(Entry vault[], int& count) {
-    string site;
-    cout << "Enter website to delete: ";
-    cin >> site;
+// Delete an account.
+void deleteAccount(Account accounts[], int &total) {
+    string website;
 
-    int index = findAccount(vault, count, site);
+    cout << "Enter website to delete: ";
+    getline(cin >> ws, website);
+
+    int index = searchIndex(accounts, total, website);
+
     if (index == -1) {
         cout << "Account not found.\n";
         return;
     }
 
-    for (int i = index; i < count - 1; i++)
-        vault[i] = vault[i + 1];
+    for (int i = index; i < total - 1; i++) {
+        accounts[i] = accounts[i + 1];
+    }
 
-    count--;
-    saveVault(vault, count);
+    total--;
+    saveAccounts(accounts, total);
+
     cout << "Account deleted.\n";
 }
 
-// --- PASSWORD TOOLS ---
-
-int passwordStrength(const string& password) {
+// Give a simple password strength score.
+int passwordStrength(string password) {
     int score = 0;
-    bool upper = false, lower = false, digit = false, symbol = false;
+    bool hasUpper = false;
+    bool hasLower = false;
+    bool hasNumber = false;
+    bool hasSymbol = false;
 
     if (password.length() >= 8) score += 25;
     if (password.length() >= 12) score += 15;
 
-    for (unsigned char ch : password) {
-        if (isupper(ch)) upper = true;
-        else if (islower(ch)) lower = true;
-        else if (isdigit(ch)) digit = true;
-        else symbol = true;
+    for (int i = 0; i < password.length(); i++) {
+        if (isupper((unsigned char)password[i]))
+            hasUpper = true;
+        else if (islower((unsigned char)password[i]))
+            hasLower = true;
+        else if (isdigit((unsigned char)password[i]))
+            hasNumber = true;
+        else
+            hasSymbol = true;
     }
 
-    if (upper) score += 15;
-    if (lower) score += 15;
-    if (digit) score += 15;
-    if (symbol) score += 15;
+    if (hasUpper) score += 15;
+    if (hasLower) score += 15;
+    if (hasNumber) score += 15;
+    if (hasSymbol) score += 15;
 
     return score;
 }
 
-string strengthLabel(int score) {
-    if (score < 50) return "Weak";
-    if (score < 75) return "Medium";
-    return "Strong";
-}
-
-bool isCommonPassword(const string& password) {
+// Check if a password is in common.txt.
+bool isCommonPassword(string password) {
     ifstream file("common.txt");
-    if (!file)
-        return false;
+    string commonPassword;
 
-    string common;
-    while (getline(file, common)) {
-        if (!common.empty() && common.back() == '\r')
-            common.pop_back();
-
-        if (password == common)
+    while (getline(file, commonPassword)) {
+        if (password == commonPassword) {
+            file.close();
             return true;
+        }
     }
+
+    file.close();
     return false;
 }
 
+// Create a random password.
 void passwordGenerator() {
     int length;
-    char numbers, symbols;
+    char addNumbers, addSymbols;
 
-    cout << "Password length (4-64): ";
+    cout << "Enter password length (4 to 30): ";
     cin >> length;
 
-    if (cin.fail() || length < 4 || length > 64) {
+    if (cin.fail()) {
         cin.clear();
         cin.ignore(10000, '\n');
         cout << "Invalid length.\n";
         return;
     }
 
-    string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    if (length < 4 || length > 30) {
+        cout << "Length must be between 4 and 30.\n";
+        return;
+    }
 
-    cout << "Include numbers? (yes/no): ";
-    cin >> numbers;
-    cout << "Include symbols? (y/no): ";
-    cin >> symbols;
+    string characters =
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    if (numbers == 'y' || numbers == 'Y')
-        chars += "0123456789";
-    if (symbols == 'y' || symbols == 'Y')
-        chars += "!@#$%^&*";
+    cout << "Include numbers? (y/n): ";
+    cin >> addNumbers;
 
-    string password;
-    for (int i = 0; i < length; i++)
-        password += chars[rand() % chars.length()];
+    cout << "Include symbols? (y/n): ";
+    cin >> addSymbols;
 
-    int score = passwordStrength(password);
-    cout << "\nGenerated password: " << password << "\n";
-    cout << "Strength: " << score << "/100 (" << strengthLabel(score) << ")\n";
+    if (addNumbers == 'y' || addNumbers == 'Y')
+        characters += "0123456789";
 
-    if (isCommonPassword(password))
-        cout << "Warning: This is in common.txt!\n";
+    if (addSymbols == 'y' || addSymbols == 'Y')
+        characters += "!@#$%&*";
+
+    string newPassword = "";
+
+    for (int i = 0; i < length; i++) {
+        int position = rand() % characters.length();
+        newPassword += characters[position];
+    }
+
+    cout << "Generated password: " << newPassword << "\n";
+    cout << "Strength score: "
+         << passwordStrength(newPassword) << "/100\n";
+
+    if (isCommonPassword(newPassword)) {
+        cout << "Warning: This password is in common.txt.\n";
+    }
 }
 
-void securityReport(Entry vault[], int count) {
-    if (count == 0) {
+// Show a basic security report.
+void securityReport(Account accounts[], int total) {
+    if (total == 0) {
         cout << "Vault is empty.\n";
         return;
     }
 
-    int weak = 0, medium = 0, strong = 0, common = 0, duplicateAccounts = 0;
-    bool duplicate[MAX] = {false};
+    int weak = 0, medium = 0, strong = 0;
+    int common = 0, duplicate = 0;
 
-    for (int i = 0; i < count; i++) {
-        int score = passwordStrength(vault[i].password);
+    for (int i = 0; i < total; i++) {
+        int score = passwordStrength(accounts[i].password);
 
-        if (score < 50) weak++;
-        else if (score < 75) medium++;
-        else strong++;
+        if (score < 50)
+            weak++;
+        else if (score < 75)
+            medium++;
+        else
+            strong++;
 
-        if (isCommonPassword(vault[i].password))
+        if (isCommonPassword(accounts[i].password))
             common++;
 
-        for (int j = i + 1; j < count; j++) {
-            if (vault[i].password == vault[j].password) {
-                duplicate[i] = true;
-                duplicate[j] = true;
+        for (int j = i + 1; j < total; j++) {
+            if (accounts[i].password == accounts[j].password) {
+                duplicate++;
+                break;
             }
         }
     }
 
-    for (int i = 0; i < count; i++)
-        if (duplicate[i])
-            duplicateAccounts++;
-
-    cout << "\n===== SECURITY REPORT =====\n";
-    cout << "Total accounts: " << count << "\n";
+    cout << "\n--- SECURITY REPORT ---\n";
+    cout << "Total accounts: " << total << "\n";
     cout << "Weak passwords: " << weak << "\n";
     cout << "Medium passwords: " << medium << "\n";
     cout << "Strong passwords: " << strong << "\n";
     cout << "Common passwords: " << common << "\n";
-    cout << "Accounts using duplicate passwords: " << duplicateAccounts << "\n";
-
-    if (weak == 0 && common == 0 && duplicateAccounts == 0)
-        cout << "No issues detected by these checks.\n";
-    else
-        cout << "Consider improving the passwords.\n";
+    cout << "Repeated password pairs: " << duplicate << "\n";
 }
-
-// --- AUTO-LOCK ---
-// Windows console: locks after 60 seconds waiting at the main menu.
-
-int getMenuChoice() {
-    cout << "\nEnter choice (0-8): " << flush;
-    time_t start = time(0);
-    string input;
-
-    while (true) {
-        if (difftime(time(0), start) >= LOCK_SECONDS) {
-            cout << "\nVault locked due to inactivity.\n";
-            return -1;
-        }
-
-        if (_kbhit()) {
-            char ch = _getch();
-
-            if (ch == '\r') {
-                cout << "\n";
-                if (input.length() == 1 && input[0] >= '0' && input[0] <= '8')
-                    return input[0] - '0';
-
-                cout << "Invalid choice.\n";
-                return -2;
-            }
-
-            if (ch == '\b') {
-                if (!input.empty()) {
-                    input.pop_back();
-                    cout << "\b \b";
-                }
-            }
-            else if (ch >= '0' && ch <= '8' && input.empty()) {
-                input += ch;
-                cout << ch;
-            }
-        }
-
-        Sleep(100);
-    }
-}
-
-// --- MAIN ---
 
 int main() {
-    Entry vault[MAX];
-    int count = 0;
+    Account accounts[MAX];
+    int total = 0;
+    int choice;
 
-    srand(static_cast<unsigned int>(time(0)));
+    srand((unsigned int)time(0));
 
-    ifstream masterFile("master.dat", ios::binary);
-    if (!masterFile) {
-        if (!setupMasterPassword())
-            return 1;
-    } else {
-        masterFile.close();
-        if (!login())
-            return 0;
+    cout << "===== SECUREVAULT =====\n";
+
+    if (!login()) {
+        return 0;
     }
 
-    if (!loadVault(vault, count))
-        return 1;
+    loadAccounts(accounts, total);
 
-    bool running = true;
-
-    while (running) {
-        cout << "\n--- SECUREVAULT ---\n";
+    do {
+        cout << "\n===== MAIN MENU =====\n";
         cout << "1. Add Account\n";
         cout << "2. View All Accounts\n";
         cout << "3. Search Account\n";
@@ -527,37 +415,58 @@ int main() {
         cout << "7. Security Report\n";
         cout << "8. Show Password\n";
         cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
 
-        int choice = getMenuChoice();
-
-        if (choice == -1) {
-            encryptionKey.clear();
-
-            if (!login() || !loadVault(vault, count))
-                break;
-
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Please enter a number.\n";
             continue;
         }
-
-        if (choice == -2)
-            continue;
 
         switch (choice) {
-            case 1: addAccount(vault, count); break;
-            case 2: viewAccounts(vault, count); break;
-            case 3: searchAccount(vault, count); break;
-            case 4: updateAccount(vault, count); break;
-            case 5: deleteAccount(vault, count); break;
-            case 6: passwordGenerator(); break;
-            case 7: securityReport(vault, count); break;
-            case 8: showPassword(vault, count); break;
-            case 0:
-                cout << "Exiting SecureVault...\n";
-                running = false;
+            case 1:
+                addAccount(accounts, total);
                 break;
-        }
-    }
 
-    encryptionKey.clear();
+            case 2:
+                viewAccounts(accounts, total);
+                break;
+
+            case 3:
+                searchAccount(accounts, total);
+                break;
+
+            case 4:
+                updateAccount(accounts, total);
+                break;
+
+            case 5:
+                deleteAccount(accounts, total);
+                break;
+
+            case 6:
+                passwordGenerator();
+                break;
+
+            case 7:
+                securityReport(accounts, total);
+                break;
+
+            case 8:
+                showPassword(accounts, total);
+                break;
+
+            case 0:
+                cout << "Thank you for using SecureVault.\n";
+                break;
+
+            default:
+                cout << "Invalid choice. Try again.\n";
+        }
+
+    } while (choice != 0);
+
     return 0;
 }
